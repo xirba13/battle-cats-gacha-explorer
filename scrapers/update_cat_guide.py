@@ -57,9 +57,11 @@ def stable_uid(name: str, icon: str):
 
 UNIT_RE = re.compile(
     r'<a href="https://battlecats\.miraheze\.org/wiki/[^"]+"\s+title="([^"]+)">'
-    r'<img[^>]*src="([^"]*?/(?:\d+px-)?(Uni[^"/]+\.png))"',
+    r'<img[^>]*src="([^"]*?/(?:\d+px-)?(Uni[^"/]+\.png))"([^>]*)>',
     re.DOTALL,
 )
+# A saved page's src is a local file; srcset still has the CDN address
+SRCSET_RE = re.compile(r'srcset="((?:https?:)?//[^" ]+)')
 PANEL_RE = re.compile(r'id="mw-customcollapsible-(page\d+)"')
 RARITY_RE = re.compile(r'class="rarity-button[^"]*"[^>]*>([^<]+)</div>')
 
@@ -94,12 +96,14 @@ def load_source(args) -> str:
 def slice_region(content: str, region: str) -> str:
     """Return only the chosen version tab's article, so other regions don't bleed in."""
     tab_id = REGION_TAB[region]
-    start = content.find(f'id="{tab_id}"')
-    if start == -1:
+    # The wiki has used both id="English_Version" and id="tabber-English_Version"
+    tabs = {m.group(1): m.start() for m in re.finditer(
+        r'id="(?:tabber-)?(' + "|".join(TAB_ORDER) + r')"', content)}
+    start = tabs.get(tab_id)
+    if start is None:
         sys.exit(f"Could not find the '{tab_id}' section. Is this the Cat Guide page?")
     # End at the next version tab that appears after start (whichever comes first)
-    later = [content.find(f'id="{t}"', start + 1) for t in TAB_ORDER]
-    later = [p for p in later if p != -1]
+    later = [p for p in tabs.values() if p > start]
     end = min(later) if later else len(content)
     return content[start:end]
 
@@ -115,7 +119,10 @@ def parse(section: str):
         chunk = section[m.end():nxt]
         rar_m = RARITY_RE.search(chunk)
         rarity = html.unescape(rar_m.group(1).strip()) if rar_m else "Unknown"
-        for slot, (name, url, icon) in enumerate(UNIT_RE.findall(chunk)):
+        for slot, (name, url, icon, rest) in enumerate(UNIT_RE.findall(chunk)):
+            if not url.startswith("http"):
+                srcset = SRCSET_RE.search(rest)
+                url = re.sub(r"^//", "https://", srcset.group(1)) if srcset else ""
             name = html.unescape(name).strip()
             uid = stable_uid(name, icon)
             if uid is None:
@@ -131,7 +138,7 @@ def parse(section: str):
                 "rarity_guide": rarity,
                 "rarity_godfat": RARITY_GODFAT.get(rarity, rarity),
                 "icon": icon,
-                "icon_url": url if url.startswith("http") else None,
+                "icon_url": url or None,
             })
             gidx += 1
     return units, len(panels)
@@ -143,7 +150,7 @@ def main():
     src.add_argument("--url", help="Live Cat Guide URL (battlecats.miraheze.org/wiki/Cat_Guide)")
     src.add_argument("--input", help="Path to a saved .html or .mhtml of the Cat Guide page")
     ap.add_argument("--region", default="en", choices=REGION_TAB.keys(), help="Version tab to parse (default: en)")
-    ap.add_argument("--game-version", help="Game version represented by this guide, e.g. 15.6.1")
+    ap.add_argument("--game-version", help="Game version represented by this guide, e.g. 16.0.1")
     ap.add_argument("--previous", help="Existing master JSON; preserves its icon fallback URLs by stable uid")
     ap.add_argument("--output", default="cat_guide_master.json", help="Output JSON path")
     args = ap.parse_args()
@@ -168,7 +175,7 @@ def main():
                 previous_by_uid[uid] = old
         for unit in units:
             old = previous_by_uid.get(unit["uid"])
-            if old and not unit["icon_url"]:
+            if old and old.get("icon_url") and (args.input or not unit["icon_url"]):
                 unit["icon_url"] = old.get("icon_url")
 
     out = {
@@ -184,7 +191,7 @@ def main():
     }
     if args.game_version:
         out["_meta"]["game_version"] = args.game_version
-    with open(args.output, "w", encoding="utf-8") as f:
+    with open(args.output, "w", encoding="utf-8", newline="\n") as f:
         json.dump(out, f, ensure_ascii=False, indent=2)
 
     # Summary so you can sanity-check after each game update
