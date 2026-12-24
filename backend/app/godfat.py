@@ -32,10 +32,7 @@ from . import pathfinder
 
 BASE_URL = "https://bc.godfat.org/"
 DEFAULT_COUNT = 100
-USER_AGENT = (
-    "BattleCatsPathExplorer/0.1 (personal seed-tracking helper; "
-    "contact xabier.cendon@gmail.com)"
-)
+USER_AGENT = "BattleCatsPathExplorer/0.1 (personal seed-tracking helper)"
 
 # Banner classification, by substring of the event description.
 PLATINUM_MARKER = "100% uber drop rate in the platinum capsules"

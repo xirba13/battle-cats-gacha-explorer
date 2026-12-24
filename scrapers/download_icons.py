@@ -24,7 +24,7 @@ import httpx
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 DEFAULT_MASTER = os.path.join(ROOT, "backend", "data", "cat_guide_master.json")
 DEFAULT_OUT = os.path.join(ROOT, "frontend", "public", "icons")
-UA = "BattleCatsPathExplorer/0.1 (local icon cache; contact xabier.cendon@gmail.com)"
+UA = "BattleCatsPathExplorer/0.1 (local icon cache)"
 
 
 def main():
