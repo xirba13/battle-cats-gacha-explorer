@@ -53,7 +53,7 @@ It has four tabs:
   resources are saved in your browser and encoded in the page URL — bookmark it
   (or copy your code) to keep them for another device.
 - **Region / version:** **BCEN (English) only**, unit list current as of game
-  **version 15.6.1**. The Cat Guide list can be rebuilt for another region (see
+  **version 16.0.1**. The Cat Guide list can be rebuilt for another region (see
   [Updating the data](#updating-the-data)) but other regions aren't bundled yet.
 
 ## Your data & privacy
@@ -176,13 +176,13 @@ pnpm test
   copy).
 - **Cat Guide list** (when new units come out):
   `python scripts/update_cat_guide.py --url https://battlecats.miraheze.org/wiki/Cat_Guide
-  --game-version 15.6.1 --previous public/data/cat_guide_master.json` rewrites
+  --game-version 16.0.1 --previous public/data/cat_guide_master.json` rewrites
   `public/data/cat_guide_master.json` (if Miraheze blocks the bot, save the page
   in your browser and pass it with `--input Cat_Guide.html`; `--region` picks
   another version tab). Then `python scripts/download_icons.py` downloads the new
   icons into `public/icons/`. Both need only Python's standard library.
 
-The Cat Guide tiles use those local icons (~723, in the repo) so the site doesn't
+The Cat Guide tiles use those local icons (~731, in the repo) so the site doesn't
 hit the wiki's CDN on every render; a missing one falls back to the wiki URL.
 
 ### Updating to a newer game version
@@ -209,7 +209,7 @@ src/
   components/       # Cat Guide, Wishlist, Path Finder, track table, instructions
 public/
   data/             # godfat_bcen.json (banner data, updated daily), cat_guide_master.json
-  icons/            # ~723 unit icons
+  icons/            # ~731 unit icons
   top_icons/        # top-bar resource icons
 tests/              # node --test; fixtures/ has godfat's saved tables and the golden results
 scripts/            # update-godfat-data.mjs (the daily data job), update_cat_guide.py, download_icons.py

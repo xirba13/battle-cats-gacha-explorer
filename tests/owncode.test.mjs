@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { encodeOwned, decodeOwned } from "../src/owncode.js";
+import { decodeList } from "../src/wishlists.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const master = JSON.parse(
@@ -75,6 +76,25 @@ await test("decode skips uids absent from the current master", async () => {
   const code = await encodeOwned(new Set([0]), new Map([[0, 999999]]));
   const back = await decodeOwned(code, v1.uidToId); // 999999 not in master
   assert.equal(back.size, 0);
+});
+
+await test("codes made on the v15.6.1 Cat Guide still give the same units", async () => {
+  // Made with that version's list (748 units), before v16.0.1 inserted new ones.
+  const names = async (code) => [...await decodeOwned(code, v1.uidToId)].map((gi) => v1.giToName.get(gi));
+  const five = ["Cat", "The Invisible Cat", "Ancient Egg: N001", "Izanami of Dusk", "The White Rabbit"];
+  assert.deepEqual((await names("AwDUAY4EfcKGBg")).sort(), [...five].sort());
+
+  const all = await names("Au3KPQ4BUQBFYRO1WILCPtiHZWgVr1QqNZKprYFkSlGoVfIkItGYSTTj9x2hYRHnq-7NvUAk5gWRWw7EKasmC57tRNiT9a7sPpcn9fgMUEB_-SDnFVIVoGIC4bOQOHQSw9kx1q3LppzXbNejouReDV59wqnbbEiSJEmSJEmSJEmSJEmSJEmSJH2N_vKe7FdS9gY");
+  assert.equal(all.length, 748);
+  for (const added of ["Barista Cat", "PAC-MAN", "Hare of Inaba", "Eternis the Voyager"]) {
+    assert.ok(master.some((u) => u.name === added), `${added} isn't in the list`);
+    assert.ok(!all.includes(added), `${added} was falsely owned`);
+  }
+
+  // A shared wishlist: same units, order and ticks.
+  const list = decodeList("AghPbGQgbGlzdAAFAL8NwpoMxQuoAw", new Set(v1.uidToId.keys()));
+  assert.deepEqual(list.units.map((u) => v1.giToName.get(v1.uidToId.get(u.uid))), five);
+  assert.deepEqual(list.units.map((u) => u.on), [true, false, true, false, true]);
 });
 
 console.log(`\n${passed} owncode tests passed.`);
