@@ -1,13 +1,64 @@
 # Decisions & Assumptions
 
 Running log of non-obvious decisions, assumptions, and findings made while
-building the Battle Cats Gacha Explorer: the latest changes (several plans,
-explaining a path, dupes after any cat, never skipping a Legend Rare,
-wishlists, deeper tables, the repo clean-up) first, then the webapp's sections
-in the order they happened, then the early
-milestones (M1–M6). The app used to have a Python server
+building the Battle Cats Gacha Explorer: the latest changes (the Cat Guide
+updating itself, several plans, explaining a path, dupes after any cat, never
+skipping a Legend Rare, wishlists, deeper tables, the repo clean-up) first, then
+the webapp's sections in the order they happened, then the early milestones
+(M1–M6). The app used to have a Python server
 (`backend/`): anything below about it, its files or its tests describes how it
 worked then; it was removed in the repo clean-up, and it's all in git history.
+
+## The Cat Guide updates itself
+
+The user asked for new units to arrive like the banners do, on `webapp` and
+`local`.
+
+- **Not from the wiki.** Miraheze answers GitHub's servers with a Cloudflare
+  challenge (403; two other projects' public job logs say the same in December
+  2026), though a home connection gets the page and its robots.txt allows it.
+  That's Miraheze's call, so there's no relay or browser disguise around it.
+- **The same list from two sources GitHub can read** (`scripts/cat-guide-data.mjs`).
+  godfat's `bc-en.yaml` names every unit in the English game files with its
+  rarity; the game's own `unitbuy.csv` has its rarity too (column 13) and its
+  place in the Cat Guide (column 14, -1 for none), and
+  [BCData-Auto](https://github.com/SploeCyber/BCData-Auto) publishes each
+  version's. Rebuilding v16.0.1 from the two gave the wiki's list exactly: 756
+  units, every field, icon addresses included (the wiki files images by the MD5
+  of their name). With godfat's data as it was on the day of each earlier update
+  (v15.4.0 on), the units were the same or came out a little earlier.
+- **BCData-Auto can go away.** It's one person's project from November 2026, with
+  no licence, so only two numbers per unit are read from it and it's never needed:
+  without it, or when it's behind godfat's data (it has no row for a unit he
+  names), new units go at the end of their rarity and are listed in
+  `_meta.unplaced`, to be moved once their place is known. Nothing but the
+  display depends on the order (codes, links and wishlists use `uid`), though
+  `local`'s Screenshot Import reads units off by their position, so it can be off
+  for that rarity until then.
+- **What isn't in the guide.** Units not out in English have a stand-in name
+  ("771-1", "(765?)") or a Japanese one, or no place in the guide. Six old ones
+  have a name and a place but aren't in the English guide (`NOT_IN_GUIDE`).
+- **Safeguards.** Checked before writing: every unit already there keeps its id,
+  name, rarity and icon; the sources agree with each other and the list on every
+  rarity (which also catches a shifted column); at most 40 new units and 20 moved
+  ones (updates so far: at most 9, and none moved). Then the tests run, and only
+  then is it committed. A failure publishes nothing and shows in the Actions tab.
+  A unit godfat renames keeps its name here, with a warning on the run, since the
+  path finder matches units by name.
+- **`local` gets webapp's file**, under the same checks and after its own tests:
+  GitHub only runs scheduled jobs from the default branch, `webapp`. It compares
+  the two files every day, so a failed day catches up by itself.
+- **Icons aren't downloaded by the job**: browsers already fall back to the wiki's
+  image server for a missing one, and now show "?" if it isn't there yet either.
+- **`update_cat_guide.py --url` never worked**: the live page links to `/wiki/…`,
+  which its pattern didn't accept, so it wrote an empty list and said it was done.
+  It reads both kinds of page now, stops if a page of the guide has no units or
+  lacks one that `--previous` has, and says it's a script instead of posing as
+  Chrome (Miraheze lets it through from a home connection).
+- **Only `webapp` deploys** (user request): `vercel.json` turns off Vercel's
+  deployments for every other branch. `local` isn't a site Vercel can build, so
+  each push there left a failed preview. Vercel reads the file from the branch
+  that's pushed, so both have it.
 
 ## Several plans
 

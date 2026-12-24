@@ -28,6 +28,8 @@ const START_ON = /^ {4}start_on:\s*'?(\d{4}-\d{2}-\d{2})/m;
 const END_ON = /^ {4}end_on:\s*'?(\d{4}-\d{2}-\d{2})/m;
 const ID = /^ {4}id:\s*(\d+)/m;
 const SERIES_ID = /^ {4}series_id:\s*(-?\d+)/m;
+const NAME = /^ {4}name:.*(?:\n(?: {5,}| {4}- ).*)*/m; // one line, or a list going on below it
+const RARITY = /^ {4}rarity:\s*(\d+)/m;
 
 // Blocks of text by key, in file order: the matches of `re` up to the next one.
 function blocks(text, re) {
@@ -157,6 +159,21 @@ export function extract(text, {
   };
   validate(data);
   return data;
+}
+
+// Every cat's first-form name and rarity number, by the game's id (one less
+// than godfat's): what the Cat Guide list is updated from (cat-guide-data.mjs).
+export function allCats(text) {
+  const section = blocks(text, TOP_KEY).get("cats");
+  if (section === undefined) throw new Error("godfat data has no 'cats' section");
+  const cats = new Map();
+  for (const [key, block] of blocks(section, ENTRY)) {
+    const [name, rarity] = [NAME.exec(block), RARITY.exec(block)];
+    if (!/^\d+$/.test(key) || !rarity) throw new Error(`godfat data: cat ${key} has no id or rarity`);
+    cats.set(Number(key) - 1, { name: String((name && parse(name[0]).name?.[0]) ?? ""), rarity: Number(rarity[1]) });
+  }
+  if (!cats.size) throw new Error("godfat data: no cats");
+  return cats;
 }
 
 // Refuse a dataset that couldn't possibly be right (format change, empty

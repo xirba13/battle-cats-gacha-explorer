@@ -9,7 +9,8 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "test": "node --test",
-    "update-data": "node scripts/update-godfat-data.mjs"
+    "update-data": "node scripts/update-godfat-data.mjs",
+    "update-guide": "node scripts/update-cat-guide-data.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

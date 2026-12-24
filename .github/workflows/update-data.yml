@@ -1,7 +1,14 @@
-name: Update banner data
-# The site's banner data (events, gacha pools, cats) comes from godfat's
-# public GitLab repo. This rebuilds it every day and commits it when it
-# changed; the site is static, so that commit is what publishes new banners.
+name: Update banner and Cat Guide data
+# Every day, from public data GitHub's servers can read (the wiki turns them away):
+#   - banners: the site's banner data (events, gacha pools, cats), from godfat's
+#     public GitLab repo;
+#   - guide: the units that came out since, added to the Cat Guide list from the
+#     same repo and the game's own files (rules: scripts/cat-guide-data.mjs);
+#   - local: the same Cat Guide list for the `local` branch, whose app has its
+#     own copy.
+# Each is committed only when it changed, and the Cat Guide only once that
+# branch's tests pass with it. The site is static, so a commit to `webapp` is
+# what publishes it. The jobs run in turn, but one failing doesn't stop the next.
 on:
   schedule:
     - cron: "23 4 * * *" # every day at 04:23 UTC
@@ -11,8 +18,9 @@ permissions:
 concurrency:
   group: update-data
 jobs:
-  update:
+  banners:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4 # the pnpm version in package.json
@@ -33,5 +41,73 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/godfat_bcen.json
           git commit -m "data: update godfat banner data"
+          git pull --rebase
+          git push
+
+  guide:
+    needs: banners
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }} # the branch as it is now, with the banners' commit
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Add the new units
+        run: pnpm run update-guide --message "$RUNNER_TEMP/message.txt"
+      - name: Test and commit it if it changed
+        run: |
+          if git diff --quiet -- public/data/cat_guide_master.json; then
+            echo "No change."
+            exit 0
+          fi
+          pnpm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/cat_guide_master.json
+          git commit -F "$RUNNER_TEMP/message.txt"
+          git pull --rebase
+          git push
+
+  local:
+    needs: guide
+    if: ${{ !cancelled() && github.ref == 'refs/heads/webapp' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: webapp
+          path: webapp
+      - uses: actions/checkout@v4
+        with:
+          ref: local
+          path: local
+      - name: Copy the Cat Guide list if it changed
+        id: copy
+        run: |
+          node webapp/scripts/copy-cat-guide.mjs webapp/public/data/cat_guide_master.json \
+            local/backend/data/cat_guide_master.json --message "$RUNNER_TEMP/message.txt"
+          git -C local diff --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v6
+        if: steps.copy.outputs.changed
+        with:
+          python-version: "3.11"
+      - name: Test and commit it
+        if: steps.copy.outputs.changed
+        working-directory: local
+        run: |
+          python -m pip install --quiet -r backend/requirements.txt
+          (cd backend && python -m pytest)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/data/cat_guide_master.json
+          git commit -F "$RUNNER_TEMP/message.txt"
           git pull --rebase
           git push

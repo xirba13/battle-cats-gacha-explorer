@@ -52,9 +52,10 @@ It has four tabs:
 - **Nothing is stored on or sent to any server.** Your owned units, seed, and
   resources are saved in your browser and encoded in the page URL — bookmark it
   (or copy your code) to keep them for another device.
-- **Region / version:** **BCEN (English) only**, unit list current as of game
-  **version 16.0.1**. The Cat Guide list can be rebuilt for another region (see
-  [Updating the data](#updating-the-data)) but other regions aren't bundled yet.
+- **Region / version:** **BCEN (English) only**, game **version 16.0.1** or newer:
+  new units are added by themselves, usually within a day or two of a game update
+  (see [Updating the data](#updating-the-data)). The Cat Guide list can be rebuilt
+  for another region but other regions aren't bundled yet.
 
 ## Your data & privacy
 
@@ -159,6 +160,8 @@ pnpm test
   plans built again, the wishlist and plan codes, sharing a wishlist),
   `godfat-data.test.mjs` (cutting
   godfat's YAML down, series end dates, the Upcoming list, banners, seeds),
+  `cat-guide-data.test.mjs` (the daily Cat Guide update: v15.6.1's list becomes
+  the wiki's v16.0.1 one, and what it refuses to do),
   `catalog.test.mjs` (the Cat Guide list's uid guards, name matching, targets and
   the wishlist, "I followed this path"), `owncode.test.mjs` (the URL code, and a
   mid-guide unit insertion can't shift or falsely-own existing units) and
@@ -174,26 +177,38 @@ pnpm test
   republishes the site. To get new banners sooner, start the job from the Actions
   tab or run `pnpm run update-data` yourself (`--input bc-en.yaml` reads a saved
   copy).
-- **Cat Guide list** (when new units come out):
+- **Cat Guide list:** nothing to do either. The same job runs
+  `pnpm run update-guide`, which adds the units that came out since to
+  `public/data/cat_guide_master.json`: their names and rarities from godfat's data,
+  their place in the guide from the game's own `unitbuy.csv` in
+  [BCData-Auto](https://github.com/SploeCyber/BCData-Auto). It then gives the
+  `local` branch the same list.
+  - It never removes or renames a unit, and it publishes nothing if the sources
+    disagree or that branch's tests fail: the run shows as failed in the Actions
+    tab. The rules are in `scripts/cat-guide-data.mjs`.
+  - If BCData-Auto can't be reached or falls behind, new units go at the end of
+    their rarity until their place is known.
+  - A unit in the game files that isn't in the English guide could slip in; list it
+    in `NOT_IN_GUIDE` there, and take it out of both branches' lists by hand.
+- **Icons:** a new unit's icon comes from the wiki's image server (a "?" until the
+  wiki has it) until you run `python scripts/download_icons.py`, which puts the
+  missing ones in `public/icons/` (~731 so far), so the site doesn't hit the wiki's
+  CDN on every render.
+- **From the wiki, by hand** (another region, or to check the list):
   `python scripts/update_cat_guide.py --url https://battlecats.miraheze.org/wiki/Cat_Guide
-  --game-version 16.0.1 --previous public/data/cat_guide_master.json` rewrites
-  `public/data/cat_guide_master.json` (if Miraheze blocks the bot, save the page
-  in your browser and pass it with `--input Cat_Guide.html`; `--region` picks
-  another version tab). Then `python scripts/download_icons.py` downloads the new
-  icons into `public/icons/`. Both need only Python's standard library.
+  --game-version 16.0.1 --previous public/data/cat_guide_master.json`. Miraheze
+  blocks GitHub's servers but usually not a home connection; if it does, save the
+  page in your browser and pass it with `--input Cat_Guide.html`. `--region` picks
+  another version tab. Both Python scripts need only its standard library.
 
-The Cat Guide tiles use those local icons (~731, in the repo) so the site doesn't
-hit the wiki's CDN on every render; a missing one falls back to the wiki URL.
+### New units and old codes
 
-### Updating to a newer game version
-
-When new units release, just re-run the Cat Guide scraper and download the new
-icons. **Existing shared codes keep working:** the owned-code is keyed on each
-unit's stable in-game `uid` (the `UniNNN` from its icon), not its Cat Guide
-position, so newly added units only ever append higher uids and read as
-not-owned in old codes — they never shift or falsely-own existing units. (The
-`uid` rules are checked by `tests/catalog.test.mjs`, which fails if a re-scrape
-ever breaks them.)
+**Existing shared codes keep working** when units are added: the owned-code is
+keyed on each unit's stable in-game `uid` (the `UniNNN` from its icon), not its Cat
+Guide position, so new units read as not-owned in old codes — they never shift or
+falsely-own existing units. (The `uid` rules are checked by
+`tests/catalog.test.mjs` and codes made on v15.6.1 by `tests/owncode.test.mjs`,
+which fail if an update ever breaks them.)
 
 ## Project layout
 
@@ -208,11 +223,12 @@ src/
   browserSave.js    # the same state saved in this browser (localStorage)
   components/       # Cat Guide, Wishlist, Path Finder, track table, instructions
 public/
-  data/             # godfat_bcen.json (banner data, updated daily), cat_guide_master.json
+  data/             # godfat_bcen.json (banner data), cat_guide_master.json; both updated daily
   icons/            # ~731 unit icons
   top_icons/        # top-bar resource icons
 tests/              # node --test; fixtures/ has godfat's saved tables and the golden results
-scripts/            # update-godfat-data.mjs (the daily data job), update_cat_guide.py, download_icons.py
+scripts/            # the daily job: update-godfat-data.mjs, update-cat-guide-data.mjs,
+                    # copy-cat-guide.mjs (for `local`); by hand: update_cat_guide.py, download_icons.py
 .github/workflows/  # update-data.yml
 LICENSES/           # third-party licences (battle-cats-rolls, Apache-2.0)
 DECISIONS.md        # how it works and why: roll tables, godfat findings, banner mechanics, history
@@ -223,7 +239,8 @@ DECISIONS.md        # how it works and why: roll tables, godfat findings, banner
 It's a static site: `pnpm build` and serve `dist/` anywhere (Vercel, Netlify,
 GitHub Pages, nginx…). No server and no environment variables. The daily data
 job's commits republish it on hosts that build on every push (Vercel does; its
-project's Root Directory is the repository root).
+project's Root Directory is the repository root). `vercel.json`, in both branches,
+makes Vercel deploy `webapp` only: other branches create no previews.
 
 See [DECISIONS.md](DECISIONS.md) for how the roll tables and the search work, what
 was found out about godfat's site, banner-mechanic confirmations, and how the
