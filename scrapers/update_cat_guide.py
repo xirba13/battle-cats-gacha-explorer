@@ -7,9 +7,10 @@ Two input modes:
   1) Live fetch:   --url https://battlecats.miraheze.org/wiki/Cat_Guide
   2) Saved file:   --input Cat_Guide.html   (raw .html OR a "Save page as" .mhtml)
 
-Miraheze sometimes blocks automated requests (bot detection). If the live
-fetch fails, just open the page in your browser, Save As (Webpage / .mhtml or
-.html), and pass it with --input. The parser handles both formats.
+Miraheze blocks some automated requests (GitHub's servers, for one; a home
+connection usually gets through). If the live fetch fails, open the page in your
+browser, Save As (Webpage / .mhtml or .html), and pass it with --input. The
+parser handles both formats.
 
 Examples:
   python update_cat_guide.py --url https://battlecats.miraheze.org/wiki/Cat_Guide
@@ -55,8 +56,9 @@ def stable_uid(name: str, icon: str):
     unit = UNIT_ID_RE.search(icon or "")
     return int(unit.group(1)) if unit else None
 
+# The live page links to "/wiki/...", a saved one to the full address
 UNIT_RE = re.compile(
-    r'<a href="https://battlecats\.miraheze\.org/wiki/[^"]+"\s+title="([^"]+)">'
+    r'<a href="(?:https://battlecats\.miraheze\.org)?/wiki/[^"]+"\s+title="([^"]+)">'
     r'<img[^>]*src="([^"]*?/(?:\d+px-)?(Uni[^"/]+\.png))"([^>]*)>',
     re.DOTALL,
 )
@@ -74,11 +76,7 @@ def load_source(args) -> str:
     req = urllib.request.Request(
         args.url,
         headers={
-            "User-Agent": (
-                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                "AppleWebKit/537.36 (KHTML, like Gecko) "
-                "Chrome/124.0 Safari/537.36"
-            ),
+            "User-Agent": "cat-guide-update/1.0",
             "Accept": "text/html,application/xhtml+xml",
         },
     )
@@ -119,8 +117,13 @@ def parse(section: str):
         chunk = section[m.end():nxt]
         rar_m = RARITY_RE.search(chunk)
         rarity = html.unescape(rar_m.group(1).strip()) if rar_m else "Unknown"
-        for slot, (name, url, icon, rest) in enumerate(UNIT_RE.findall(chunk)):
-            if not url.startswith("http"):
+        found = UNIT_RE.findall(chunk)
+        if not found:
+            sys.exit(f"No units found on page {i + 1} of the guide. The page structure may have changed; nothing was written.")
+        for slot, (name, url, icon, rest) in enumerate(found):
+            if url.startswith("//"):  # the live page
+                url = "https:" + url
+            elif not url.startswith("http"):
                 srcset = SRCSET_RE.search(rest)
                 url = re.sub(r"^//", "https://", srcset.group(1)) if srcset else ""
             name = html.unescape(name).strip()
@@ -173,6 +176,11 @@ def main():
                 uid = stable_uid(old.get("name", ""), old.get("icon", ""))
             if uid is not None:
                 previous_by_uid[uid] = old
+        # The daily job can know a unit before the wiki does: never lose one.
+        gone = [old["name"] for uid, old in previous_by_uid.items() if uid not in uids]
+        if gone and previous.get("_meta", {}).get("region") == REGION_LABEL[args.region]:
+            sys.exit(f"The page lacks {len(gone)} units {args.previous} has: {gone[:10]}. "
+                     "Nothing was written (leave out --previous to write it anyway).")
         for unit in units:
             old = previous_by_uid.get(unit["uid"])
             if old and old.get("icon_url") and (args.input or not unit["icon_url"]):
