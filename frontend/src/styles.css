@@ -134,6 +134,8 @@ body {
 }
 .tile:hover { transform: scale(1.04); z-index: 2; }
 .tile img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.no-icon { display: grid; place-items: center; font-weight: 700; opacity: 0.6; }
+.tile .no-icon { width: 100%; aspect-ratio: 1; font-size: 28px; }
 .tile.locked { filter: grayscale(1) opacity(0.4); background: var(--locked); }
 .tile-name { font-size: 10px; text-align: center; line-height: 1.1; margin-top: 2px; max-height: 24px; overflow: hidden; }
 

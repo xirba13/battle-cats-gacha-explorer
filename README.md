@@ -1,7 +1,9 @@
 # Battle Cats Gacha Explorer
 
 A web app that helps a Battle Cats player find the **most resource-efficient pull
-path** to the units they don't yet own, using godfat seed-tracking data. Updated up to v16.0.1
+path** to the units they don't yet own, using godfat seed-tracking data. Up to date with
+game v16.0.1 or newer: new units are added by themselves (see [Re-scrapers](#re-scrapers)),
+so `git pull` now and then to get them.
 
 > ⚠️ **Experimental and not fully tested.** Every path the app shows is
 > re-simulated against the parsed godfat data before display, but **always
@@ -131,7 +133,7 @@ The Vite dev server proxies `/api` to the backend on port 8000.
 ## Tests
 
 ```bash
-cd backend && .venv/Scripts/python.exe -m pytest      # 44 tests
+cd backend && .venv/Scripts/python.exe -m pytest      # 48 tests
 ```
 
 Covers the pathfinder (4-resource Pareto, platinum/legend mechanics,
@@ -148,8 +150,8 @@ The Cat Guide tiles render from a locally-served icon set in
 and works offline). These ~731 icons are **shipped in the repo**. If an icon is
 missing locally the UI automatically falls back to the wiki URL.
 
-Regenerate / refresh them (e.g. after swapping the master list for a new region)
-with:
+Regenerate / refresh them (for units added since, which use the wiki's icon until
+then, or after swapping the master list for a new region) with:
 
 ```bash
 python scrapers/download_icons.py
@@ -162,10 +164,16 @@ python scrapers/download_icons.py --master backend/data/cat_guide_master_<region
 - **godfat banners:** `python scrapers/scrape_godfat.py --seed SEED --list`
   (or `--out banners.json` to dump parsed tables; reuses the app's polite,
   cached, rate-limited client).
-- **Master Cat Guide list** (region-swappable): `python scrapers/update_cat_guide.py
+- **Master Cat Guide list:** nothing to do for the English one. The `webapp`
+  branch's daily GitHub job adds new units to `backend/data/cat_guide_master.json`
+  here too (the same file as the site's, committed only once this branch's tests
+  pass with it); how it works is in that branch's README and DECISIONS. A unit whose
+  place in the guide isn't known yet sits at the end of its rarity, so Screenshot
+  Import can be off for that rarity until it is.
+- **From the wiki, by hand** (region-swappable): `python scrapers/update_cat_guide.py
   --url https://battlecats.miraheze.org/wiki/Cat_Guide --region en
   --game-version 16.0.1 --previous backend/data/cat_guide_master.json --output
-  backend/data/cat_guide_master.json` (or, if Miraheze blocks the bot, Save the
+  backend/data/cat_guide_master.json` (or, if Miraheze blocks it, Save the
   page in your browser and pass it with `--input Cat_Guide.html`). Stable UIDs
   are derived from each unit's game ID, and existing icon fallback URLs are
   retained when passing `--previous`. Drop a `cat_guide_master_<region>.json`
@@ -185,7 +193,7 @@ backend/
     vision.py       # screenshot grid detection + locked/unlocked classify
     main.py         # FastAPI app
   data/cat_guide_master.json
-  tests/            # 44 tests + fixtures (sample banners + 2 screenshots)
+  tests/            # 48 tests + fixtures (sample banners + 2 screenshots)
 frontend/           # Vite + React (4-tab UI)
   public/icons/     # ~731 unit icons (offline rendering)
   public/top_icons/ # top-bar resource icons
