@@ -46,7 +46,7 @@ cats:
     name: [Stage Drop Cat]
     rarity: 2
   625:
-    name: [Kunio-kun]
+    name: [Bonus Cat]
     rarity: 4
 gacha:
   50:
@@ -162,10 +162,17 @@ test("extract keeps only current events, their gachas and their cats", () => {
 
 test("extract lists every cat any gacha can give", () => {
   const { pullable } = extract(MINI_YAML, { today: TODAY });
-  // From the current gachas, from an old collab's (its event isn't even listed),
-  // and an Uber that comes with an 11-draw. Not a stage drop, nor a cat of a
-  // pool without a name in English (999).
-  assert.deepEqual(pullable, [31, 38, 39, 42, 43, 50, 60, 625]);
+  // From the current gachas and from an old collab's (its event isn't even
+  // listed). Not what's in no pool (a stage drop, an 11-draw's bonus), nor a cat
+  // of a pool without a name in English (999).
+  assert.deepEqual(pullable, [31, 38, 39, 42, 43, 50, 60]);
+});
+
+test("a new cat in an active banner joins that list by itself", () => {
+  const before = extract(MINI_YAML, { today: TODAY }).pullable;
+  const updated = MINI_YAML.replace("cats: [38, 39, 42, 31, 43]", "cats: [38, 39, 42, 31, 43, 888]")
+    .replace("gacha:\n", "  888:\n    name: [Brand New Uber]\n    rarity: 4\ngacha:\n");
+  assert.deepEqual(extract(updated, { today: TODAY }).pullable, [...before, 888]);
 });
 
 test("the Last cat list has the cats the gachas can give, Rares first", () => {

@@ -33,10 +33,6 @@ const NAME = /^ {4}name:.*(?:\n(?: {5,}| {4}- ).*)*/m; // one line, or a list go
 const RARITY = /^ {4}rarity:\s*(\d+)/m;
 const CATS = /^ {4}cats:.*(?:\n(?: {5,}| {4}- ).*)*/m;
 
-// Ubers that come with a collab's 11-draw instead of being in its pool, by
-// godfat's ids (River City: Kunio-kun, High School Kingpin Riki, Ryuichi).
-const BONUS_CATS = [625, 722, 875];
-
 // Blocks of text by key, in file order: the matches of `re` up to the next one.
 function blocks(text, re) {
   const marks = [...text.matchAll(re)];
@@ -64,10 +60,11 @@ export function localToday(now = new Date()) {
 }
 
 // Every cat the gachas can give, by godfat's ids: the ones in any pool he lists
-// (all of the game's, so past collabs and seasonal banners too), and the ones a
-// banner's 11-draw comes with. Cats without a name (not out in English) aren't.
+// (all of the game's, so past collabs and seasonal banners too, and a new cat as
+// soon as a banner has it). Only cats you can roll: not the ones a collab's
+// 11-draw comes with (user choice), nor any without a name (not out in English).
 function pullableCats(gachaBlocks, catBlocks) {
-  const ids = new Set(BONUS_CATS);
+  const ids = new Set();
   for (const block of gachaBlocks.values()) for (const id of CATS.exec(block)?.[0].match(/\d+/g) ?? []) ids.add(Number(id));
   return [...ids].filter((id) => catBlocks.has(String(id))).sort((a, b) => a - b);
 }
