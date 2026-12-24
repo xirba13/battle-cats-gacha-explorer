@@ -150,8 +150,8 @@ The Cat Guide tiles render from a locally-served icon set in
 and works offline). These ~731 icons are **shipped in the repo**. If an icon is
 missing locally the UI automatically falls back to the wiki URL.
 
-Regenerate / refresh them (for units added since, which use the wiki's icon until
-then, or after swapping the master list for a new region) with:
+New units' icons arrive with them (see [Re-scrapers](#re-scrapers)). To get missing
+ones yourself, e.g. after swapping the master list for a new region:
 
 ```bash
 python scrapers/download_icons.py
@@ -166,10 +166,11 @@ python scrapers/download_icons.py --master backend/data/cat_guide_master_<region
   cached, rate-limited client).
 - **Master Cat Guide list:** nothing to do for the English one. The `webapp`
   branch's daily GitHub job adds new units to `backend/data/cat_guide_master.json`
-  here too (the same file as the site's, committed only once this branch's tests
-  pass with it); how it works is in that branch's README and DECISIONS. A unit whose
-  place in the guide isn't known yet sits at the end of its rarity, so Screenshot
-  Import can be off for that rarity until it is.
+  here too, and their icons to `frontend/public/icons/` (the same files as the
+  site's, committed only once this branch's tests pass with them); how it works is
+  in that branch's README and DECISIONS. A unit whose place in the guide isn't
+  known yet sits at the end of its rarity, so Screenshot Import can be off for that
+  rarity until it is.
 - **From the wiki, by hand** (region-swappable): `python scrapers/update_cat_guide.py
   --url https://battlecats.miraheze.org/wiki/Cat_Guide --region en
   --game-version 16.0.1 --previous backend/data/cat_guide_master.json --output
