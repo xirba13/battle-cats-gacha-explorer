@@ -3,9 +3,10 @@ name: Update banner and Cat Guide data
 #   - banners: the site's banner data (events, gacha pools, cats), from godfat's
 #     public GitLab repo;
 #   - guide: the units that came out since, added to the Cat Guide list from the
-#     same repo and the game's own files (rules: scripts/cat-guide-data.mjs);
-#   - local: the same Cat Guide list for the `local` branch, whose app has its
-#     own copy.
+#     same repo and the game's own files (rules: scripts/cat-guide-data.mjs), with
+#     their icons, from godfat's site;
+#   - local: the same Cat Guide list and icons for the `local` branch, whose app
+#     has its own copy.
 # Each is committed only when it changed, and the Cat Guide only once that
 # branch's tests pass with it. The site is static, so a commit to `webapp` is
 # what publishes it. The jobs run in turn, but one failing doesn't stop the next.
@@ -59,18 +60,18 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Add the new units
+      - name: Add the new units and icons
         run: pnpm run update-guide --message "$RUNNER_TEMP/message.txt"
       - name: Test and commit it if it changed
         run: |
-          if git diff --quiet -- public/data/cat_guide_master.json; then
+          if [ -z "$(git status --porcelain -- public/data/cat_guide_master.json public/icons)" ]; then
             echo "No change."
             exit 0
           fi
           pnpm test
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/cat_guide_master.json
+          git add public/data/cat_guide_master.json public/icons
           git commit -F "$RUNNER_TEMP/message.txt"
           git pull --rebase
           git push
@@ -89,12 +90,13 @@ jobs:
         with:
           ref: local
           path: local
-      - name: Copy the Cat Guide list if it changed
+      - name: Copy the Cat Guide list and icons if they changed
         id: copy
         run: |
-          node webapp/scripts/copy-cat-guide.mjs webapp/public/data/cat_guide_master.json \
-            local/backend/data/cat_guide_master.json --message "$RUNNER_TEMP/message.txt"
-          git -C local diff --quiet || echo "changed=true" >> "$GITHUB_OUTPUT"
+          node webapp/scripts/copy-cat-guide.mjs \
+            webapp/public/data/cat_guide_master.json local/backend/data/cat_guide_master.json \
+            webapp/public/icons local/frontend/public/icons --message "$RUNNER_TEMP/message.txt"
+          [ -z "$(git -C local status --porcelain)" ] || echo "changed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@v6
         if: steps.copy.outputs.changed
         with:
@@ -107,7 +109,7 @@ jobs:
           (cd backend && python -m pytest)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add backend/data/cat_guide_master.json
+          git add backend/data/cat_guide_master.json frontend/public/icons
           git commit -F "$RUNNER_TEMP/message.txt"
           git pull --rebase
           git push

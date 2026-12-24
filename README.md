@@ -161,7 +161,8 @@ pnpm test
   `godfat-data.test.mjs` (cutting
   godfat's YAML down, series end dates, the Upcoming list, banners, seeds),
   `cat-guide-data.test.mjs` (the daily Cat Guide update: v15.6.1's list becomes
-  the wiki's v16.0.1 one, and what it refuses to do),
+  the wiki's v16.0.1 one, and what it refuses to do), `cat-guide-icons.test.mjs`
+  (the icons it saves, and that they can't stop an update),
   `catalog.test.mjs` (the Cat Guide list's uid guards, name matching, targets and
   the wishlist, "I followed this path"), `owncode.test.mjs` (the URL code, and a
   mid-guide unit insertion can't shift or falsely-own existing units) and
@@ -190,10 +191,12 @@ pnpm test
     their rarity until their place is known.
   - A unit in the game files that isn't in the English guide could slip in; list it
     in `NOT_IN_GUIDE` there, and take it out of both branches' lists by hand.
-- **Icons:** a new unit's icon comes from the wiki's image server (a "?" until the
-  wiki has it) until you run `python scripts/download_icons.py`, which puts the
-  missing ones in `public/icons/` (~731 so far), so the site doesn't hit the wiki's
-  CDN on every render.
+- **Icons:** nothing to do. `pnpm run update-guide` also saves the icon of any unit
+  that has none in `public/icons/` (~731 so far): the game's own file, from godfat's
+  site, which is the one the wiki has too. `local` gets it as well. If it can't be
+  had, the run shows a warning, the site shows the wiki's icon or a "?", and the next
+  day's run tries again. `python scripts/download_icons.py` still gets missing ones
+  from the wiki by hand.
 - **From the wiki, by hand** (another region, or to check the list):
   `python scripts/update_cat_guide.py --url https://battlecats.miraheze.org/wiki/Cat_Guide
   --game-version 16.0.1 --previous public/data/cat_guide_master.json`. Miraheze
@@ -227,8 +230,9 @@ public/
   icons/            # ~731 unit icons
   top_icons/        # top-bar resource icons
 tests/              # node --test; fixtures/ has godfat's saved tables and the golden results
-scripts/            # the daily job: update-godfat-data.mjs, update-cat-guide-data.mjs,
-                    # copy-cat-guide.mjs (for `local`); by hand: update_cat_guide.py, download_icons.py
+scripts/            # the daily job: update-godfat-data.mjs, update-cat-guide-data.mjs (units and
+                    # icons), copy-cat-guide.mjs (for `local`); by hand: update_cat_guide.py,
+                    # download_icons.py
 .github/workflows/  # update-data.yml
 LICENSES/           # third-party licences (battle-cats-rolls, Apache-2.0)
 DECISIONS.md        # how it works and why: roll tables, godfat findings, banner mechanics, history
@@ -258,5 +262,6 @@ The banner data in `public/data/godfat_bcen.json` is extracted from the same
 project (the game data in it is PONOS's).
 
 The bundled unit names and icons come from the
-[Battle Cats Wiki](https://battlecats.miraheze.org/) and remain subject to their
-own terms; The Unlicense covers this project's code, not those third-party assets.
+[Battle Cats Wiki](https://battlecats.miraheze.org/) (the newest ones, from
+godfat's data and site) and remain subject to their own terms; The Unlicense
+covers this project's code, not those third-party assets.

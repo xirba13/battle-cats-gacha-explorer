@@ -48,8 +48,16 @@ The user asked for new units to arrive like the banners do, on `webapp` and
 - **`local` gets webapp's file**, under the same checks and after its own tests:
   GitHub only runs scheduled jobs from the default branch, `webapp`. It compares
   the two files every day, so a failed day catches up by itself.
-- **Icons aren't downloaded by the job**: browsers already fall back to the wiki's
-  image server for a missing one, and now show "?" if it isn't there yet either.
+- **Icons come from godfat's site** (user request):
+  `bc.godfat.org/extract/en/uniNNN_f00.png`, the game's own files. They're the
+  wiki's too: of 40 compared in December 2026, 19 were the same file byte for byte,
+  20 had the same pixels and one was a blurrier copy. So the frame and the
+  see-through margin around it are like the rest of the guide's; only the size
+  differs (128×128, where the older ones are the wiki's 90×90 reductions).
+  battlecatsinfo.github.io has them cropped to the frame, so only square ones are
+  accepted. His site answers GitHub's servers and his robots.txt allows it; if it
+  ever turns the job away, that run asks for no more. An icon never stops an update:
+  browsers fall back to the wiki's image server for a missing one, then to a "?".
 - **`update_cat_guide.py --url` never worked**: the live page links to `/wiki/…`,
   which its pattern didn't accept, so it wrote an empty list and said it was done.
   It reads both kinds of page now, stops if a page of the guide has no units or

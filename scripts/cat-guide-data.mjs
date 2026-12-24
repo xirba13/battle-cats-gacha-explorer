@@ -13,7 +13,8 @@
 //     moved once it is. Codes and links key on `uid`, so moving is harmless.
 //
 // No dependencies here: update-cat-guide-data.mjs (the daily update) and
-// copy-cat-guide.mjs (the `local` branch's copy) share these rules.
+// copy-cat-guide.mjs (the `local` branch's copy) share these rules. The units'
+// icons are in cat-guide-icons.mjs.
 import { createHash } from "node:crypto";
 
 import { normalize } from "../src/engine/names.js";
@@ -259,18 +260,21 @@ export function updateGuide(guide, cats, game = null) {
   return { guide: changed ? next : guide, changed, added: units.filter((u) => !known.has(u.uid)), settled, pending, moved, notes };
 }
 
-// The commit message for a changed list.
-export function commitMessage({ guide, added, settled, pending, moved }) {
+// The commit message for a changed list, and for the icons saved with it (or
+// without it: `changed` false).
+export function commitMessage({ guide, changed, added, settled, pending, moved, icons = [] }) {
   // With units waiting, the list is ahead of the version it was last placed for.
   const version = guide._meta.game_version && !pending.length ? ` (v${guide._meta.game_version})` : "";
   const names = (units) => units.map((u) => u.name).join(", ");
   let title = `data: mark the Cat Guide current${version}`;
   if (added.length) title = `data: add ${count(added.length, "unit")} to the Cat Guide${version}`;
   else if (settled.length || moved) title = `data: put ${count(settled.length + moved, "unit")} in place in the Cat Guide${version}`;
+  else if (!changed) title = `data: save ${count(icons.length, "unit icon")}`;
   const body = [
     added.length ? `New: ${names(added)}.` : "",
     settled.length ? `Now in their place: ${names(settled)}.` : "",
     pending.length ? `At the end of their rarity until their place is known: ${names(pending)}.` : "",
+    icons.length ? `Icons: ${names(icons)}.` : "",
   ].filter(Boolean);
   return `${[title, ...(body.length ? ["", ...body] : [])].join("\n")}\n`;
 }
