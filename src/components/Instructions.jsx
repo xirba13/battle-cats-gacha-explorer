@@ -34,8 +34,10 @@ export default function Instructions({ disclaimer }) {
           cat food, platinum tickets, legend tickets).</li>
         <li><b>Last cat</b>: the cat you pulled just before this seed. If your next cat is the same
           Rare, the game rerolls it and you switch track, so the Path Finder needs it to get your first
-          pull right. It's filled in when you follow a path; type a name if you pulled something
-          elsewhere, or clear it (✕).</li>
+          pull right. It's filled in when you follow a path; if you pulled something elsewhere, pick it
+          (the list has every cat the gachas can give, past collabs and seasonal banners included) or type
+          its name, or clear it (✕). Only a Rare changes anything: after a Super Rare or higher you can
+          leave it empty.</li>
         <li>Everything updates the page URL automatically.</li>
       </ul>
 

@@ -59,6 +59,7 @@ export default function App() {
   // The cat you pulled just before this seed (a Cat Guide uid): your next
   // pull is rerolled if it's the same Rare.
   const [lastCat, setLastCat] = useState(raw0.lastCat ?? null);
+  const [pullable, setPullable] = useState(null); // the cats the gachas can give (uids)
   const [ownedCode, setOwnedCode] = useState(raw0.ownedCode);
   const [wishes, setWishes] = useState(emptyWishes);
   const [plans, setPlans] = useState([]);
@@ -74,6 +75,8 @@ export default function App() {
 
   useEffect(() => {
     api.master().then(setMaster).catch((e) => setError(e.message));
+    // Without it the Last cat list just has every unit of a gacha rarity.
+    api.pullable().then(setPullable).catch(() => {});
   }, []);
 
   // global_index <-> stable uid maps. The owned set keys on global_index
@@ -215,6 +218,7 @@ export default function App() {
         lastCat={lastCat}
         setLastCat={setLastCat}
         units={master?.units}
+        pullable={pullable}
         ownedCount={owned.size}
         disclaimer={master?.disclaimer}
       />

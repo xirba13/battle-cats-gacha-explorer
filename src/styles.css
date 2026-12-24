@@ -614,9 +614,14 @@ table.track .rank-tag {
 .track-panel .lg.switch { border-color: #9b6dd3; color: #7a3fa8; font-weight: 600; }
 table.track .dupe.switch { box-shadow: inset 0 0 0 2px #9b6dd3; border-radius: 2px; }
 table.track .dupe.switch .dupe-tag { font-size: 11px; }
-.last-cat { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.last-cat { position: relative; display: flex; align-items: center; gap: 4px; font-size: 12px; }
 .last-cat input { width: 150px; }
 .last-cat input.unknown { outline: 2px solid #e8a33d; }
+/* Under the field, so that it doesn't push the resources onto another row. */
+.last-cat .last-note {
+  position: absolute; top: 100%; right: 0;
+  color: #ffffffdd; font-size: 11px; line-height: 13px; font-style: italic; white-space: nowrap;
+}
 .last-cat button.clear { padding: 1px 6px; color: #fff; background: transparent; border-color: #ffffff88; }
 
 /* ---- "Explain the path": a reason under each step ---- */

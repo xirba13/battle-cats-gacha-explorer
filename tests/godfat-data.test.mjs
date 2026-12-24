@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { Dataset, ingest } from "../src/engine/data.js";
+import { Dataset, gachaUnits, ingest } from "../src/engine/data.js";
 import * as pathfinder from "../src/engine/pathfinder.js";
 import { SOURCE_URL, dumps, extract } from "../scripts/godfat-data.mjs";
 
@@ -39,7 +39,21 @@ cats:
   50:
     name: [Unused Cat]
     rarity: 2
+  60:
+    name: [Collab Cat]
+    rarity: 4
+  61:
+    name: [Stage Drop Cat]
+    rarity: 2
+  625:
+    name: [Kunio-kun]
+    rarity: 4
 gacha:
+  50:
+    cats: [38, 50,
+      60, 999]
+    series_id: 3
+    name: An old collab
   100:
     cats: [38, 39, 42, 31, 43]
     series_id: 1
@@ -144,6 +158,21 @@ test("extract keeps only current events, their gachas and their cats", () => {
   assert.equal(data.events["2026-10-30_200"].platinum, "platinum");
   // The file format reads back to the same data.
   assert.deepEqual(JSON.parse(dumps(data)), data);
+});
+
+test("extract lists every cat any gacha can give", () => {
+  const { pullable } = extract(MINI_YAML, { today: TODAY });
+  // From the current gachas, from an old collab's (its event isn't even listed),
+  // and an Uber that comes with an 11-draw. Not a stage drop, nor a cat of a
+  // pool without a name in English (999).
+  assert.deepEqual(pullable, [31, 38, 39, 42, 43, 50, 60, 625]);
+});
+
+test("the Last cat list has the cats the gachas can give, Rares first", () => {
+  const unit = (uid, rarity_godfat) => ({ uid, rarity_godfat });
+  const units = [unit(1, "Normal"), unit(9, "Uber Rare"), unit(3, "Rare"), unit(2, "Rare"), unit(7, "Super Rare"), unit(8, "Legend Rare"), unit(5, "Special")];
+  assert.deepEqual(gachaUnits(units, new Set([9, 2, 7, 8, 5])).map((u) => u.uid), [2, 7, 9, 8]);
+  assert.deepEqual(gachaUnits(units).map((u) => u.uid), [3, 2, 7, 9, 8]); // before the data is loaded
 });
 
 test("extract only looks at godfat's most recent events", () => {

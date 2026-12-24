@@ -155,6 +155,15 @@ happens.
   the browser's copy) starts the search from it; "I followed this path" fills
   it in with the path's last cat, and a saved plan keeps it (plan code format
   2, which still reads format 1 codes).
+- **Its list has every cat the gachas can give** (user request; it had the
+  guide's 161 Rares, 96 of them stage drops, and nothing else): 483 on v16.0.1,
+  Rares first, each with its rarity. The daily banner job gets them from all of
+  godfat's 1,094 pools (`pullable` in `godfat_bcen.json`), so past collabs and
+  seasonal banners count and new cats join by themselves. Three Ubers aren't in
+  any pool because they come with a collab's 11-draw (`BONUS_CATS`); the wiki
+  says every other cat of those rarities that's in no pool is a stage drop or an
+  event reward. Picking anything but a Rare shows that it changes nothing (only
+  a repeated Rare is rerolled), and any name in the guide can still be typed.
 - **Results:** the recorded "guaranteed banners" and "dupe paths" searches
   kept their best paths, but paths further down the list now go through
   dupes after another banner's cat (cheaper ones the old search couldn't

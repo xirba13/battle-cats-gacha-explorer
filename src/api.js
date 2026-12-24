@@ -3,7 +3,7 @@
 // tables are built here, and path searches run in a Web Worker so the page
 // stays responsive. Nothing about your collection, seed or resources leaves
 // the page.
-import { Dataset } from "./engine/data.js";
+import { Dataset, uidOfCat } from "./engine/data.js";
 import { DISCLAIMER, MasterData, eventsRequest, followedRequest, planRequest } from "./engine/services.js";
 
 // A search stops after this long, or once it holds this many states (memory,
@@ -72,6 +72,8 @@ export const api = {
     const m = await loadMaster();
     return { meta: m._meta, units: m.units, disclaimer: DISCLAIMER };
   },
+  // Every cat the gachas can give, not only the current ones (Cat Guide uids).
+  pullable: async () => new Set((await loadData()).pullable.map(uidOfCat)),
   // The Upcoming banners, each with the units it can give.
   events: async (seed) => {
     dataset ??= new Dataset(await loadData());

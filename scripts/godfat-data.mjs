@@ -2,7 +2,8 @@
 // current events (dates, rates, flags), their gachas' cat lists, and those
 // cats' names and rarities, as public/data/godfat_bcen.json (~20 KB). A port
 // of the extraction in the old Python server (backend/app/godfat_data.py, in
-// git history), checked to write exactly the same file.
+// git history), checked to write exactly the same file. Since then it also
+// lists every cat any gacha can give, for the page's Last cat field.
 //
 // Source: build/bc-en.yaml in https://gitlab.com/godfat/battle-cats-rolls
 // (Apache License 2.0; the game data in it is PONOS's). It's ~2 MB, mostly
@@ -30,6 +31,11 @@ const ID = /^ {4}id:\s*(\d+)/m;
 const SERIES_ID = /^ {4}series_id:\s*(-?\d+)/m;
 const NAME = /^ {4}name:.*(?:\n(?: {5,}| {4}- ).*)*/m; // one line, or a list going on below it
 const RARITY = /^ {4}rarity:\s*(\d+)/m;
+const CATS = /^ {4}cats:.*(?:\n(?: {5,}| {4}- ).*)*/m;
+
+// Ubers that come with a collab's 11-draw instead of being in its pool, by
+// godfat's ids (River City: Kunio-kun, High School Kingpin Riki, Ryuichi).
+const BONUS_CATS = [625, 722, 875];
 
 // Blocks of text by key, in file order: the matches of `re` up to the next one.
 function blocks(text, re) {
@@ -55,6 +61,15 @@ function addDays(day, n) {
 export function localToday(now = new Date()) {
   const pad = (n) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// Every cat the gachas can give, by godfat's ids: the ones in any pool he lists
+// (all of the game's, so past collabs and seasonal banners too), and the ones a
+// banner's 11-draw comes with. Cats without a name (not out in English) aren't.
+function pullableCats(gachaBlocks, catBlocks) {
+  const ids = new Set(BONUS_CATS);
+  for (const block of gachaBlocks.values()) for (const id of CATS.exec(block)?.[0].match(/\d+/g) ?? []) ids.add(Number(id));
+  return [...ids].filter((id) => catBlocks.has(String(id))).sort((a, b) => a - b);
 }
 
 function eventEntry(raw) {
@@ -138,7 +153,8 @@ export function extract(text, {
   }
   const catIds = new Set([...gacha.values()].flat().map(String));
   const cats = new Map();
-  for (const [key, block] of blocks(sections.get("cats"), ENTRY)) {
+  const catBlocks = blocks(sections.get("cats"), ENTRY);
+  for (const [key, block] of catBlocks) {
     if (!catIds.has(key)) continue;
     const raw = loadEntry(block);
     const names = raw.name || ["N/A"];
@@ -153,6 +169,7 @@ export function extract(text, {
       built_on: today,
       events_from: onlyEvents === null ? cutoff : null,
     },
+    pullable: pullableCats(gachaBlocks, catBlocks),
     cats: Object.fromEntries(byNumber(cats)),
     gacha: Object.fromEntries(byNumber(gacha)),
     events, // file order: godfat lists them in this order
@@ -189,7 +206,7 @@ export function validate(data) {
 // JSON with one entry per line, so data updates diff readably in git.
 export function dumps(data) {
   const one = (v) => JSON.stringify(v);
-  const parts = ["{", `"_meta":${one(data._meta)},`];
+  const parts = ["{", `"_meta":${one(data._meta)},`, `"pullable":${one(data.pullable)},`];
   ["cats", "gacha", "events"].forEach((section, i) => {
     const items = Object.entries(data[section]);
     parts.push(`"${section}":{`);

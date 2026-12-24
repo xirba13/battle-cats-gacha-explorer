@@ -11,6 +11,14 @@ import { LEGEND, MASK, Pool, RARE, SUPA, UBER, buildRolls } from "./rolls.js";
 export const uidOfCat = (catId) => catId - 1;
 export const catOfUid = (uid) => uid + 1;
 
+// The Cat Guide units the gachas can give, Rares first, then up to Legend
+// Rares, each rarity in the guide's order. `pullable`: their uids (godfat's
+// pools, past collabs and seasonal banners included); without it, every unit of
+// those rarities.
+const GACHA_RARITIES = ["Rare", "Super Rare", "Uber Rare", "Legend Rare"];
+export const gachaUnits = (units, pullable = null) => GACHA_RARITIES
+  .flatMap((r) => units.filter((u) => u.rarity_godfat === r && (pullable === null || pullable.has(u.uid))));
+
 // Platinum / Legend Capsules use their own tickets (from godfat's flags:
 // uber 100% = platinum; uber + legend 100% for a year or more = legend).
 export function bannerType(event) {
